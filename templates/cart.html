@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Your Cart &amp; Checkout — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h1>🛒 Cart &amp; Express Checkout</h1>
+      <p>Review your dishes, apply a cloud deal, and receive live Amazon SNS order updates.</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" id="clear-cart-btn" style="{% if not cart['items'] %}display:none;{% endif %}">Clear Cart</button>
+  </div>
+
+  <div id="cart-root">
+    {% if not cart['items'] %}
+      <div class="empty-state">
+        <div class="emoji">🛒</div>
+        <h3>Your cart is feeling light</h3>
+        <p>Browse our partner restaurants and add delicious dishes to begin checkout.</p>
+        <a href="{{ url_for('restaurants_page') }}" class="btn btn-primary btn-lg">Browse Restaurants</a>
+      </div>
+    {% else %}
+      <div class="cart-layout">
+        <div>
+          <div class="card card-pad mb-2">
+            <div class="flex items-center justify-between wrap gap-1 mb-2">
+              <div>
+                <h2 style="margin:0;font-size:1.2rem;">{{ cart.restaurant.name }}</h2>
+                <span class="text-sm text-muted">⏱ {{ cart.restaurant.delivery_time_min }} mins • Min order {{ cart.restaurant.min_order|currency }}</span>
+              </div>
+              <a href="{{ url_for('restaurant_detail_page', restaurant_id=cart.restaurant.restaurant_id) }}" class="btn btn-outline btn-sm">+ Add More</a>
+            </div>
+            <div id="cart-items-list"></div>
+          </div>
+
+          <div class="card card-pad">
+            <h3 style="margin:0 0 1rem;">📍 Delivery &amp; Notification Details</h3>
+            <form id="checkout-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Full Name *</label>
+                  <input type="text" id="chk-name" class="form-control" required value="{{ current_user.name if current_user else '' }}" placeholder="e.g. Aarav Sharma" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Phone Number *</label>
+                  <input type="tel" id="chk-phone" class="form-control" required value="{{ current_user.phone if current_user else '' }}" placeholder="+91 98765 43210" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email for SNS Order Alerts *</label>
+                <input type="email" id="chk-email" class="form-control" required value="{{ current_user.email if current_user else '' }}" placeholder="you@example.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Complete Delivery Address *</label>
+                <textarea id="chk-address" class="form-control" required placeholder="House/Flat no., street, landmark, city, pincode">{{ current_user.address if current_user else '' }}</textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Payment Method (Demo)</label>
+                  <select id="chk-payment" class="form-control">
+                    <option value="UPI">UPI (Instant)</option>
+                    <option value="Card">Credit / Debit Card</option>
+                    <option value="COD">Cash on Delivery</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Rider Tip (Optional)</label>
+                  <select id="chk-tip" class="form-control">
+                    <option value="0">No tip</option>
+                    <option value="20">₹20</option>
+                    <option value="30">₹30</option>
+                    <option value="50">₹50</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Delivery Instructions (Optional)</label>
+                <input type="text" id="chk-notes" class="form-control" placeholder="e.g. Leave at gate, call on arrival..." />
+              </div>
+              <label class="flex items-center gap-1 text-sm mb-2" style="font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="chk-sns" checked />
+                Send instant Amazon SNS notifications for every order status change
+              </label>
+              <button type="submit" class="btn btn-primary btn-lg btn-block" id="place-order-btn">
+                Place Order Securely →
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <aside class="sticky-panel">
+          <div class="card card-pad mb-2">
+            <h3 style="margin:0 0 0.75rem;">🎟️ Apply Promo Code</h3>
+            <div class="flex gap-1 mb-1">
+              <input type="text" id="promo-input" class="form-control" placeholder="e.g. CLOUD20" value="{{ cart.promo_code }}" style="text-transform:uppercase;" />
+              <button type="button" class="btn btn-dark btn-sm" id="apply-promo-btn">Apply</button>
+            </div>
+            <div id="promo-feedback" class="text-sm text-muted"></div>
+            <div class="flex wrap gap-1 mt-1">
+              {% for p in promos %}
+                <button type="button" class="badge badge-brand" style="border:none;cursor:pointer;" onclick="applyPromoCode('{{ p.code }}')">
+                  {{ p.code }}
+                </button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <h3 style="margin:0 0 0.75rem;">Bill Summary</h3>
+            <div id="bill-summary"></div>
+          </div>
+        </aside>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let CURRENT_CART = {{ cart|tojson }};
+
+function renderCartView(cart) {
+  CURRENT_CART = cart;
+  const clearBtn = document.getElementById("clear-cart-btn");
+  if (!cart || !cart.items || cart.items.length === 0) {
+    if (clearBtn) clearBtn.style.display = "none";
+    document.getElementById("cart-root").innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">🛒</div>
+        <h3>Your cart is feeling light</h3>
+        <p>Browse our partner restaurants and add delicious dishes to begin checkout.</p>
+        <a href="/restaurants" class="btn btn-primary btn-lg">Browse Restaurants</a>
+      </div>`;
+    return;
+  }
+
+  const listEl = document.getElementById("cart-items-list");
+  if (listEl) {
+    listEl.innerHTML = cart.items.map(i => `
+      <div class="flex items-center justify-between gap-2" style="padding:0.85rem 0;border-top:1px solid var(--border-light);">
+        <div class="flex items-center gap-1" style="flex:1;min-width:0;">
+          <span class="diet-dot ${i.is_veg ? '' : 'non-veg'}"></span>
+          <div>
+            <div style="font-weight:700;font-size:0.94rem;">${CraveCloud.escapeHtml(i.name)}</div>
+            <div class="text-sm text-muted">${CraveCloud.formatINR(i.price)} each</div>
+          </div>
+        </div>
+        <div class="qty-stepper">
+          <button type="button" onclick="updateCartLine('${i.item_id}', ${i.qty - 1})">−</button>
+          <span>${i.qty}</span>
+          <button type="button" onclick="updateCartLine('${i.item_id}', ${i.qty + 1})">+</button>
+        </div>
+        <strong style="min-width:74px;text-align:right;">${CraveCloud.formatINR(i.line_total)}</strong>
+      </div>
+    `).join("");
+  }
+
+  renderBillSummary();
+}
+
+function renderBillSummary() {
+  const billEl = document.getElementById("bill-summary");
+  if (!billEl || !CURRENT_CART) return;
+  const tip = Number(document.getElementById("chk-tip")?.value || 0);
+  const grand = Number(CURRENT_CART.total || 0) + tip;
+  billEl.innerHTML = `
+    <div class="summary-row"><span>Item Subtotal</span><span>${CraveCloud.formatINR(CURRENT_CART.subtotal)}</span></div>
+    <div class="summary-row"><span>Delivery Fee</span><span>${CURRENT_CART.delivery_fee === 0 ? "FREE" : CraveCloud.formatINR(CURRENT_CART.delivery_fee)}</span></div>
+    <div class="summary-row"><span>Taxes &amp; Charges (5%)</span><span>${CraveCloud.formatINR(CURRENT_CART.tax)}</span></div>
+    ${CURRENT_CART.discount > 0 ? `<div class="summary-row" style="color:var(--accent-emerald);font-weight:700;"><span>Promo (${CURRENT_CART.promo_code})</span><span>−${CraveCloud.formatINR(CURRENT_CART.discount)}</span></div>` : ""}
+    ${tip > 0 ? `<div class="summary-row"><span>Rider Tip</span><span>${CraveCloud.formatINR(tip)}</span></div>` : ""}
+    <div class="summary-row total"><span>To Pay</span><span>${CraveCloud.formatINR(grand)}</span></div>
+  `;
+  const btn = document.getElementById("place-order-btn");
+  if (btn) btn.textContent = `Place Order • ${CraveCloud.formatINR(grand)} →`;
+}
+
+async function updateCartLine(itemId, qty) {
+  const cart = await CraveCloud.updateCartItemQty(itemId, qty);
+  if (cart) renderCartView(cart);
+}
+
+async function applyPromoCode(code) {
+  const input = document.getElementById("promo-input");
+  if (input) input.value = code;
+  const res = await CraveCloud.applyPromo(code);
+  if (res && res.items) {
+    renderCartView(res);
+    const fb = document.getElementById("promo-feedback");
+    if (fb) fb.textContent = res.promo_message || "";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (CURRENT_CART?.items?.length) renderCartView(CURRENT_CART);
+
+  document.getElementById("chk-tip")?.addEventListener("change", renderBillSummary);
+  document.getElementById("apply-promo-btn")?.addEventListener("click", () => {
+    applyPromoCode(document.getElementById("promo-input").value.trim());
+  });
+  document.getElementById("clear-cart-btn")?.addEventListener("click", async () => {
+    const cart = await CraveCloud.clearCart();
+    if (cart) renderCartView(cart);
+  });
+
+  document.getElementById("checkout-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("place-order-btn");
+    btn.disabled = true;
+    btn.textContent = "Placing order...";
+    try {
+      const data = await CraveCloud.api("/api/orders", {
+        method: "POST",
+        body: {
+          customer_name: document.getElementById("chk-name").value.trim(),
+          customer_phone: document.getElementById("chk-phone").value.trim(),
+          customer_email: document.getElementById("chk-email").value.trim(),
+          delivery_address: document.getElementById("chk-address").value.trim(),
+          payment_method: document.getElementById("chk-payment").value,
+          tip: Number(document.getElementById("chk-tip").value || 0),
+          instructions: document.getElementById("chk-notes").value.trim(),
+          sns_opt_in: document.getElementById("chk-sns").checked,
+        },
+      });
+      CraveCloud.updateCartBadges(0);
+      CraveCloud.showToast(`Order ${data.order.order_id} placed! SNS alert dispatched.`, "success");
+      setTimeout(() => {
+        window.location.href = `/orders/${encodeURIComponent(data.order.order_id)}`;
+      }, 650);
+    } catch (err) {
+      CraveCloud.showToast(err.message, "error");
+      btn.disabled = false;
+      renderBillSummary();
+    }
+  });
+});
+</script>
+{% endblock %}

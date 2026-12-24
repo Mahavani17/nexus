@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CraveCloud — Next-Gen Food Delivery on AWS{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark">🍽️</span>
+        <span>Crave<span class="accent">Cloud</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('restaurants_page') }}" class="nav-link {% if request.endpoint in ['restaurants_page', 'restaurant_detail_page'] %}active{% endif %}">Restaurants</a>
+        <a href="{{ url_for('orders_page') }}" class="nav-link {% if request.endpoint in ['orders_page', 'order_detail_page'] %}active{% endif %}">Orders</a>
+        <a href="{{ url_for('notifications_page') }}" class="nav-link {% if request.endpoint == 'notifications_page' %}active{% endif %}">SNS Alerts</a>
+        <a href="{{ url_for('admin_page') }}" class="nav-link {% if request.endpoint == 'admin_page' %}active{% endif %}">Console</a>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="mode-pill {{ active_mode }}" title="Storage & SNS Runtime Mode">
+          <span class="dot"></span>
+          {% if active_mode == 'aws' %}
+            AWS Live ({{ aws_region }})
+          {% elif active_mode == 'aws_degraded' %}
+            AWS Check Needed
+          {% else %}
+            Local Demo Mode
+          {% endif %}
+        </span>
+
+        <a href="{{ url_for('cart_page') }}" class="cart-btn">
+          <span>🛒</span>
+          <span>Cart</span>
+          <span class="cart-badge" data-cart-badge>{{ cart_count }}</span>
+        </a>
+
+        {% if current_user %}
+          <div class="user-chip" title="{{ current_user.email }} ({{ current_user.role }})">
+            <span class="user-avatar">{{ current_user.name[:1]|upper }}</span>
+            <span>{{ current_user.name.split()[0] }}</span>
+            <button type="button" onclick="CraveCloud.logout()" style="background:none;border:none;cursor:pointer;color:var(--ink-muted);font-size:0.78rem;font-weight:700;padding:0 2px;" title="Sign out">⏻</button>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth_page') }}" class="btn btn-outline btn-sm">Sign In</a>
+        {% endif %}
+
+        <button type="button" class="menu-toggle" id="mobile-menu-toggle" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% if error_banner %}
+      <div class="container mt-2">
+        <div class="alert alert-error">{{ error_banner }}</div>
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="color:#fff;margin-bottom:0.7rem;">
+            <span class="brand-mark">🍽️</span>
+            <span>Crave<span class="accent">Cloud</span></span>
+          </div>
+          <p class="text-sm" style="color:rgba(255,255,255,0.65);max-width:300px;margin:0;">
+            Next-Gen Online Food Delivery Platform built with Python, Flask, Boto3, and AWS EC2, DynamoDB, IAM &amp; SNS.
+          </p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <a href="{{ url_for('restaurants_page') }}">All Restaurants</a>
+          <a href="{{ url_for('restaurants_page', cuisine='Indian') }}">Indian &amp; Biryani</a>
+          <a href="{{ url_for('restaurants_page', cuisine='Italian') }}">Wood-Fired Pizza</a>
+          <a href="{{ url_for('restaurants_page', cuisine='Japanese') }}">Sushi &amp; Ramen</a>
+        </div>
+        <div>
+          <h4>Account &amp; Orders</h4>
+          <a href="{{ url_for('cart_page') }}">Your Cart</a>
+          <a href="{{ url_for('orders_page') }}">Track Orders</a>
+          <a href="{{ url_for('notifications_page') }}">SNS Notification Feed</a>
+          <a href="{{ url_for('auth_page') }}">Sign In / Register</a>
+        </div>
+        <div>
+          <h4>AWS Architecture</h4>
+          <a href="{{ url_for('admin_page') }}">Operations Console</a>
+          <a href="/api/health" target="_blank">API Health Check</a>
+          <a href="/api/system/status" target="_blank">System Status JSON</a>
+          <span class="text-sm" style="color:rgba(255,255,255,0.5);">IAM Role Authenticated • Zero Hardcoded Keys</span>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 CraveCloud — Cloud-Native Food Delivery Platform</span>
+        <span>Region: {{ aws_region }} • Runtime: {{ active_mode|upper }}</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

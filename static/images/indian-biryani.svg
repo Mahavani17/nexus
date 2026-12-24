@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B1A0D"/>
+      <stop offset="100%" stop-color="#8C3B17"/>
+    </linearGradient>
+    <radialGradient id="s" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1A0B04" flood-opacity="0.55"/></filter>
+  </defs>
+  <rect width="640" height="420" fill="url(#g)"/>
+  <rect width="640" height="420" fill="url(#s)"/>
+  <!-- Raita side bowl -->
+  <g filter="url(#sh)" transform="translate(470 72)">
+    <circle cx="54" cy="54" r="52" fill="#F8FAFC"/>
+    <circle cx="54" cy="54" r="44" fill="#FFFBEB"/>
+    <circle cx="42" cy="48" r="3" fill="#16A34A"/>
+    <circle cx="62" cy="60" r="3" fill="#16A34A"/>
+    <circle cx="58" cy="40" r="2.5" fill="#DC2626"/>
+    <ellipse cx="52" cy="54" rx="8" ry="4" fill="#15803D" transform="rotate(-25 52 54)"/>
+  </g>
+  <!-- Main Brass Handi -->
+  <g filter="url(#sh)" transform="translate(150 48)">
+    <circle cx="170" cy="170" r="158" fill="#D97706"/>
+    <circle cx="170" cy="170" r="142" fill="#92400E"/>
+    <circle cx="170" cy="170" r="132" fill="#FEF3C7"/>
+    <!-- Saffron swirls -->
+    <path d="M90 140 Q140 80 220 125 T245 215 Q180 250 115 210 Z" fill="#FBBF24" opacity="0.62"/>
+    <path d="M120 180 Q175 115 235 165" fill="none" stroke="#EA580C" stroke-width="18" stroke-linecap="round" opacity="0.45"/>
+    <!-- Spiced chicken / paneer chunks -->
+    <ellipse cx="145" cy="138" rx="26" ry="18" fill="#C2410C" transform="rotate(-18 145 138)"/>
+    <ellipse cx="212" cy="158" rx="24" ry="16" fill="#B45309" transform="rotate(24 212 158)"/>
+    <ellipse cx="158" cy="206" rx="25" ry="17" fill="#9A3412" transform="rotate(10 158 206)"/>
+    <ellipse cx="195" cy="210" rx="20" ry="13" fill="#EA580C" transform="rotate(-30 195 210)"/>
+    <!-- Egg halves -->
+    <ellipse cx="115" cy="185" rx="20" ry="15" fill="#FFFFFF"/>
+    <circle cx="116" cy="185" r="8" fill="#F59E0B"/>
+    <!-- Caramelized onions & rice grains -->
+    <g stroke="#78350F" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.72">
+      <path d="M165 95 Q185 90 195 104"/>
+      <path d="M235 130 Q245 148 232 162"/>
+      <path d="M135 240 Q158 252 178 240"/>
+      <path d="M175 165 Q195 155 202 172"/>
+    </g>
+    <!-- Fresh mint leaves -->
+    <ellipse cx="176" cy="148" rx="14" ry="7" fill="#16A34A" transform="rotate(-28 176 148)"/>
+    <ellipse cx="196" cy="134" rx="12" ry="6" fill="#22C55E" transform="rotate(30 196 134)"/>
+    <ellipse cx="136" cy="176" rx="11" ry="5.5" fill="#15803D" transform="rotate(42 136 176)"/>
+    <ellipse cx="220" cy="204" rx="12" ry="6" fill="#16A34A" transform="rotate(-15 220 204)"/>
+    <!-- Steam wisps -->
+    <path d="M120 40 Q135 15 120 -5" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round"/>
+    <path d="M175 30 Q190 5 175 -15" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- Star anise accent -->
+  <g transform="translate(86 292)" fill="#7C2D12" opacity="0.8">
+    <circle cx="0" cy="0" r="10"/>
+    <ellipse cx="0" cy="-18" rx="5" ry="12"/>
+    <ellipse cx="16" cy="-6" rx="5" ry="12" transform="rotate(72 16 -6)"/>
+    <ellipse cx="10" cy="15" rx="5" ry="12" transform="rotate(144 10 15)"/>
+    <ellipse cx="-10" cy="15" rx="5" ry="12" transform="rotate(-144 -10 15)"/>
+    <ellipse cx="-16" cy="-6" rx="5" ry="12" transform="rotate(-72 -16 -6)"/>
+  </g>
+</svg>

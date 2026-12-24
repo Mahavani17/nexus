@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <filter id="sh"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity="0.55"/></filter>
+  </defs>
+  <rect width="640" height="420" fill="url(#g)"/>
+  <!-- Chopsticks -->
+  <g transform="translate(360 32) rotate(-14)">
+    <rect x="0" y="0" width="230" height="9" rx="4.5" fill="#B45309"/>
+    <rect x="12" y="18" width="220" height="8" rx="4" fill="#D97706"/>
+  </g>
+  <!-- Dark ceramic slate board -->
+  <g filter="url(#sh)" transform="translate(88 86)">
+    <rect x="0" y="0" width="464" height="256" rx="28" fill="#18181B" stroke="#334155" stroke-width="4"/>
+    <!-- Salmon Nigiri row -->
+    <g transform="translate(34 36)">
+      <rect x="0" y="10" width="112" height="54" rx="20" fill="#FFF7ED"/>
+      <path d="M0 28 Q56 -4 112 28 L112 50 Q56 32 0 50 Z" fill="#FB7185"/>
+      <path d="M22 16 L36 42 M46 12 L60 40 M72 13 L86 42" stroke="#FFE4E6" stroke-width="3.5" opacity="0.65"/>
+    </g>
+    <g transform="translate(34 114)">
+      <rect x="0" y="10" width="112" height="54" rx="20" fill="#FFF7ED"/>
+      <path d="M0 28 Q56 -4 112 28 L112 50 Q56 32 0 50 Z" fill="#F97316"/>
+      <path d="M22 16 L36 42 M46 12 L60 40 M72 13 L86 42" stroke="#FFEDD5" stroke-width="3.5" opacity="0.65"/>
+    </g>
+    <!-- Maki grid -->
+    <g transform="translate(198 34)">
+      <circle cx="40" cy="40" r="36" fill="#09090B"/>
+      <circle cx="40" cy="40" r="29" fill="#FFFFFF"/>
+      <circle cx="40" cy="40" r="14" fill="#FB7185"/>
+      <circle cx="128" cy="40" r="36" fill="#09090B"/>
+      <circle cx="128" cy="40" r="29" fill="#FFFFFF"/>
+      <circle cx="128" cy="40" r="14" fill="#22C55E"/>
+      <circle cx="216" cy="40" r="36" fill="#09090B"/>
+      <circle cx="216" cy="40" r="29" fill="#FFFFFF"/>
+      <circle cx="216" cy="40" r="14" fill="#F59E0B"/>
+      <circle cx="40" cy="128" r="36" fill="#09090B"/>
+      <circle cx="40" cy="128" r="29" fill="#FFFFFF"/>
+      <circle cx="40" cy="128" r="14" fill="#F97316"/>
+      <circle cx="128" cy="128" r="36" fill="#09090B"/>
+      <circle cx="128" cy="128" r="29" fill="#FFFFFF"/>
+      <circle cx="128" cy="128" r="14" fill="#EF4444"/>
+      <circle cx="216" cy="128" r="36" fill="#09090B"/>
+      <circle cx="216" cy="128" r="29" fill="#FFFFFF"/>
+      <circle cx="216" cy="128" r="14" fill="#84CC16"/>
+    </g>
+    <!-- Wasabi & ginger accents -->
+    <circle cx="62" cy="220" r="16" fill="#84CC16"/>
+    <ellipse cx="118" cy="222" rx="22" ry="12" fill="#FDA4AF"/>
+  </g>
+</svg>

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}SNS Notifications — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h1>🔔 Amazon SNS Notification Log</h1>
+      <p>Real-time event dispatches for orders, status changes, cancellations, and customer reviews</p>
+    </div>
+    <div class="flex gap-1 wrap">
+      {% if is_staff %}
+        <button type="button" class="btn btn-primary btn-sm" id="send-test-sns-btn">Send Test SNS Alert</button>
+      {% endif %}
+      <a href="{{ url_for('orders_page') }}" class="btn btn-outline btn-sm">View Orders</a>
+    </div>
+  </div>
+
+  <div class="alert {% if active_mode == 'aws' %}alert-success{% else %}alert-warning{% endif %}">
+    <strong>Runtime Mode:</strong>
+    {% if active_mode == 'aws' %}
+      Connected to live Amazon SNS in <strong>{{ aws_region }}</strong> via EC2 IAM Instance Profile.
+    {% else %}
+      Running in <strong>Local Demo Mode</strong> — SNS messages are realistically simulated and persisted in <span class="mono">instance/demo_data.json</span>. Configure <span class="mono">APP_MODE=aws</span> and <span class="mono">SNS_TOPIC_ARN</span> on EC2 to publish to real Amazon SNS.
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    {% for n in notifications %}
+      <div class="ntf-card {{ n.status|lower }}">
+        <div class="flex items-center justify-between wrap gap-1">
+          <div class="flex items-center gap-1 wrap">
+            <span class="badge badge-purple">{{ n.event_type }}</span>
+            <span class="badge badge-sky mono">{{ n.order_id }}</span>
+            <span class="badge {% if n.status == 'SENT' %}badge-green{% elif n.status == 'FAILED' %}badge-rose{% else %}badge-amber{% endif %}">{{ n.status }}</span>
+          </div>
+          <span class="text-sm text-muted">{{ n.created_at|short_time }}</span>
+        </div>
+        <h3 style="margin:0.55rem 0 0.25rem;font-size:1rem;">{{ n.subject }}</h3>
+        <p style="margin:0 0 0.55rem;color:var(--ink-secondary);font-size:0.9rem;">{{ n.message }}</p>
+        <div class="text-muted mono" style="font-size:0.74rem;">
+          MessageId: {{ n.message_id }} &nbsp;|&nbsp; Recipient: {{ n.recipient }} &nbsp;|&nbsp; Topic: {{ n.topic_arn }}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <div class="emoji">🔕</div>
+      <h3>No SNS notifications yet</h3>
+      <p>Sign in or place an order to see live Amazon SNS notifications recorded here.</p>
+      <a href="{{ url_for('restaurants_page') }}" class="btn btn-primary">Order Now</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("send-test-sns-btn")?.addEventListener("click", async () => {
+  try {
+    const res = await CraveCloud.api("/api/notifications/test", {
+      method: "POST",
+      body: { subject: "CraveCloud SNS Alert Test", message: "Verifying end-to-end notification pipeline from Operations Console." },
+    });
+    CraveCloud.showToast(res.message, "success");
+    setTimeout(() => window.location.reload(), 550);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

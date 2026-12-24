@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}My Orders — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h1>Orders &amp; Live Tracking</h1>
+      <p>{% if is_staff %}Viewing all platform orders (Staff mode){% else %}Track your active deliveries and reorder favorites{% endif %}</p>
+    </div>
+    <a href="{{ url_for('restaurants_page') }}" class="btn btn-primary btn-sm">+ New Order</a>
+  </div>
+
+  {% if not current_user %}
+    <div class="alert alert-info flex items-center justify-between wrap gap-1">
+      <span>Sign in to see your full order history (including demo orders) across sessions.</span>
+      <a href="{{ url_for('auth_page', next='/orders') }}" class="btn btn-dark btn-sm">Sign In</a>
+    </div>
+  {% endif %}
+
+  <div class="chip-row mb-2" id="order-filter-chips">
+    <button type="button" class="chip active" data-status="All">All ({{ orders|length }})</button>
+    {% for s in statuses %}
+      <button type="button" class="chip" data-status="{{ s }}">{{ s }}</button>
+    {% endfor %}
+  </div>
+
+  <div id="orders-container">
+    {% if orders %}
+      <div class="grid-2">
+        {% for o in orders %}
+          <div class="card card-pad order-card" data-order-status="{{ o.status }}">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <div>
+                <strong class="mono" style="font-size:0.9rem;">{{ o.order_id }}</strong>
+                <div class="text-sm text-muted">{{ o.created_at|short_time }}</div>
+              </div>
+              <span class="status-badge status-{{ o.status|status_slug }}">{{ o.status }}</span>
+            </div>
+            <h3 style="margin:0.35rem 0 0.25rem;">{{ o.restaurant_name }}</h3>
+            <p class="text-sm text-muted" style="margin:0 0 0.75rem;">
+              {% for i in o['items'] %}{{ i.qty }}× {{ i.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+            </p>
+            <div class="flex items-center justify-between" style="padding-top:0.75rem;border-top:1px dashed var(--border);">
+              <div>
+                <strong style="font-size:1.05rem;">{{ o.total|currency }}</strong>
+                <span class="text-sm text-muted">• {{ o.payment_method }}</span>
+              </div>
+              <div class="flex gap-1">
+                <a href="{{ url_for('order_detail_page', order_id=o.order_id) }}" class="btn btn-dark btn-sm">Track</a>
+                <button type="button" class="btn btn-outline btn-sm" onclick="CraveCloud.reorder('{{ o.order_id }}')">Reorder</button>
+                {% if o.status in ['Placed', 'Confirmed'] %}
+                  <button type="button" class="btn btn-danger btn-sm" onclick="CraveCloud.cancelOrder('{{ o.order_id }}')">Cancel</button>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="emoji">📦</div>
+        <h3>No orders yet</h3>
+        <p>Place your first order to watch live status updates and Amazon SNS notifications in action.</p>
+        <a href="{{ url_for('restaurants_page') }}" class="btn btn-primary">Explore Restaurants</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll("#order-filter-chips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#order-filter-chips .chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    const status = chip.dataset.status;
+    document.querySelectorAll(".order-card").forEach(card => {
+      card.style.display = (status === "All" || card.dataset.orderStatus === status) ? "block" : "none";
+    });
+  });
+});
+</script>
+{% endblock %}

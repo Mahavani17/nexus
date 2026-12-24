@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1C1917"/>
+      <stop offset="100%" stop-color="#451A14"/>
+    </linearGradient>
+    <filter id="sh"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity="0.55"/></filter>
+  </defs>
+  <rect width="640" height="420" fill="url(#g)"/>
+  <!-- Wooden peel -->
+  <rect x="30" y="190" width="160" height="40" rx="18" fill="#7C4A26"/>
+  <g filter="url(#sh)" transform="translate(155 44)">
+    <circle cx="166" cy="166" r="158" fill="#D99B58"/>
+    <circle cx="166" cy="166" r="156" fill="none" stroke="#5C3214" stroke-width="6" stroke-dasharray="14 28"/>
+    <circle cx="166" cy="166" r="134" fill="#DC2626"/>
+    <circle cx="166" cy="166" r="122" fill="#FDE047"/>
+    <!-- Melted cheese patches -->
+    <ellipse cx="122" cy="110" rx="34" ry="24" fill="#FFFBEB" opacity="0.82"/>
+    <ellipse cx="212" cy="126" rx="30" ry="22" fill="#FFFBEB" opacity="0.78"/>
+    <ellipse cx="144" cy="222" rx="36" ry="22" fill="#FFFBEB" opacity="0.8"/>
+    <ellipse cx="216" cy="206" rx="28" ry="20" fill="#FFFBEB" opacity="0.75"/>
+    <!-- Slice lines -->
+    <g stroke="#991B1B" stroke-width="2.5" opacity="0.5">
+      <line x1="166" y1="12" x2="166" y2="320"/>
+      <line x1="12" y1="166" x2="320" y2="166"/>
+      <line x1="56" y1="56" x2="276" y2="276"/>
+      <line x1="276" y1="56" x2="56" y2="276"/>
+    </g>
+    <!-- Pepperoni -->
+    <circle cx="118" cy="108" r="22" fill="#B91C1C"/>
+    <circle cx="210" cy="108" r="21" fill="#B91C1C"/>
+    <circle cx="236" cy="192" r="22" fill="#B91C1C"/>
+    <circle cx="152" cy="236" r="21" fill="#B91C1C"/>
+    <circle cx="96" cy="182" r="20" fill="#B91C1C"/>
+    <circle cx="168" cy="158" r="21" fill="#B91C1C"/>
+    <circle cx="124" cy="114" r="3" fill="#FCA5A5" opacity="0.7"/>
+    <circle cx="215" cy="114" r="3" fill="#FCA5A5" opacity="0.7"/>
+    <circle cx="174" cy="154" r="3" fill="#FCA5A5" opacity="0.7"/>
+    <!-- Basil leaves -->
+    <ellipse cx="162" cy="86" rx="16" ry="8" fill="#15803D" transform="rotate(-25 162 86)"/>
+    <ellipse cx="114" cy="222" rx="15" ry="7.5" fill="#16A34A" transform="rotate(35 114 222)"/>
+    <ellipse cx="222" cy="154" rx="14" ry="7" fill="#22C55E" transform="rotate(-12 222 154)"/>
+    <ellipse cx="192" cy="224" rx="13" ry="6.5" fill="#16A34A" transform="rotate(42 192 224)"/>
+  </g>
+</svg>

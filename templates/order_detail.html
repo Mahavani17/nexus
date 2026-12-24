@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_id }} — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <a href="{{ url_for('orders_page') }}" class="text-sm" style="color:var(--ink-muted);font-weight:600;">← Back to Orders</a>
+
+  <div class="card card-pad mt-2 mb-2">
+    <div class="flex items-center justify-between wrap gap-1">
+      <div>
+        <div class="text-sm text-muted">Order ID</div>
+        <h1 style="margin:0.1rem 0 0.25rem;font-size:1.65rem;" class="mono">{{ order.order_id }}</h1>
+        <div class="text-sm text-muted">{{ order.restaurant_name }} • Placed {{ order.created_at|short_time }}</div>
+      </div>
+      <div class="flex items-center gap-1 wrap">
+        <span class="status-badge status-{{ order.status|status_slug }}" style="font-size:0.9rem;padding:0.42rem 0.95rem;">{{ order.status }}</span>
+        {% if order.eta_minutes and order.status not in ['Delivered', 'Cancelled'] %}
+          <span class="badge badge-brand" style="font-size:0.84rem;padding:0.38rem 0.85rem;">⏱ ETA ~{{ order.eta_minutes }} mins</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if order.status != 'Cancelled' %}
+      {% set current_idx = order_flow.index(order.status) if order.status in order_flow else 0 %}
+      <div class="tracker-steps">
+        {% for step in order_flow %}
+          {% set idx = loop.index0 %}
+          <div class="tracker-step {% if idx < current_idx %}done{% elif idx == current_idx %}current{% endif %}">
+            <div class="tracker-circle">{% if idx < current_idx %}✓{% else %}{{ loop.index }}{% endif %}</div>
+            <span>{{ step }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-error mt-2" style="margin-bottom:0;">
+        This order was cancelled. Any prepaid amount will be refunded automatically.
+      </div>
+    {% endif %}
+
+    <div class="flex items-center justify-between wrap gap-1 mt-2" style="padding-top:1rem;border-top:1px solid var(--border-light);">
+      <div class="text-sm">
+        <strong>Delivery Partner:</strong> {{ order.rider_name or 'Assigning soon' }} &nbsp;•&nbsp;
+        <strong>Address:</strong> {{ order.delivery_address }}
+      </div>
+      <div class="flex gap-1 wrap">
+        {% if is_staff and valid_next %}
+          {% for nxt in valid_next %}
+            <button type="button" class="btn btn-primary btn-sm" onclick="advanceOrder('{{ nxt }}')">Mark → {{ nxt }}</button>
+          {% endfor %}
+        {% endif %}
+        <button type="button" class="btn btn-outline btn-sm" onclick="CraveCloud.reorder('{{ order.order_id }}')">Reorder</button>
+        {% if order.status in ['Placed', 'Confirmed'] %}
+          <button type="button" class="btn btn-danger btn-sm" onclick="CraveCloud.cancelOrder('{{ order.order_id }}')">Cancel Order</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Order Breakdown -->
+    <div class="card card-pad">
+      <h3 style="margin:0 0 0.85rem;">🧾 Order Summary</h3>
+      {% for item in order['items'] %}
+        <div class="flex items-center justify-between" style="padding:0.5rem 0;border-bottom:1px solid var(--border-light);font-size:0.9rem;">
+          <div class="flex items-center gap-1">
+            <span class="diet-dot {% if not item.is_veg %}non-veg{% endif %}"></span>
+            <span>{{ item.qty }}× {{ item.name }}</span>
+          </div>
+          <strong>{{ (item.price * item.qty)|currency }}</strong>
+        </div>
+      {% endfor %}
+      <div class="mt-2">
+        <div class="summary-row"><span>Subtotal</span><span>{{ order.subtotal|currency }}</span></div>
+        <div class="summary-row"><span>Delivery Fee</span><span>{{ 'FREE' if order.delivery_fee == 0 else order.delivery_fee|currency }}</span></div>
+        <div class="summary-row"><span>Taxes (5%)</span><span>{{ order.tax|currency }}</span></div>
+        {% if order.discount > 0 %}
+          <div class="summary-row" style="color:var(--accent-emerald);font-weight:700;"><span>Discount ({{ order.promo_code }})</span><span>−{{ order.discount|currency }}</span></div>
+        {% endif %}
+        {% if order.tip > 0 %}
+          <div class="summary-row"><span>Rider Tip</span><span>{{ order.tip|currency }}</span></div>
+        {% endif %}
+        <div class="summary-row total"><span>Total Paid ({{ order.payment_method }})</span><span>{{ order.total|currency }}</span></div>
+      </div>
+
+      <h4 style="margin:1.3rem 0 0.6rem;">Status Timeline</h4>
+      {% for ev in order.status_history|reverse %}
+        <div style="padding:0.5rem 0;border-left:2px solid var(--brand);padding-left:0.85rem;margin-bottom:0.4rem;">
+          <div class="flex items-center justify-between text-sm">
+            <strong>{{ ev.status }}</strong>
+            <span class="text-muted">{{ ev.timestamp|short_time }}</span>
+          </div>
+          <div class="text-sm text-muted">{{ ev.note }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- SNS Notifications for this Order -->
+    <div class="card card-pad">
+      <div class="flex items-center justify-between mb-2">
+        <h3 style="margin:0;">🔔 Amazon SNS Notifications</h3>
+        <span class="badge {% if active_mode == 'aws' %}badge-green{% else %}badge-amber{% endif %}">
+          {{ 'AWS SNS Live' if active_mode == 'aws' else 'Local Simulator' }}
+        </span>
+      </div>
+      {% for n in notifications %}
+        <div class="ntf-card {{ n.status|lower }}">
+          <div class="flex items-center justify-between wrap gap-1">
+            <span class="badge badge-purple">{{ n.event_type }}</span>
+            <span class="badge {% if n.status == 'SENT' %}badge-green{% elif n.status == 'FAILED' %}badge-rose{% else %}badge-amber{% endif %}">{{ n.status }}</span>
+          </div>
+          <div style="font-weight:700;font-size:0.9rem;margin:0.45rem 0 0.25rem;">{{ n.subject }}</div>
+          <p class="text-sm text-muted" style="margin:0 0 0.45rem;">{{ n.message }}</p>
+          <div class="mono text-muted" style="font-size:0.72rem;">MessageId: {{ n.message_id }} • {{ n.created_at|short_time }}</div>
+        </div>
+      {% else %}
+        <p class="text-sm text-muted">No SNS alerts recorded for this order yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function advanceOrder(status) {
+  try {
+    const data = await CraveCloud.api(`/api/orders/{{ order.order_id }}/status`, {
+      method: "PUT",
+      body: { status },
+    });
+    CraveCloud.showToast(`Order marked ${status}. SNS alert sent!`, "success");
+    setTimeout(() => window.location.reload(), 600);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <a href="{{ url_for('restaurants_page') }}" class="text-sm" style="color:var(--ink-muted);font-weight:600;">← Back to Restaurants</a>
+
+  <div class="rest-hero-banner mt-2">
+    <img src="{{ restaurant.image_url }}" alt="{{ restaurant.name }}" />
+    <div class="rest-hero-info">
+      <div class="flex items-center gap-1 wrap mb-1">
+        <span class="badge badge-brand">{{ restaurant.cuisine }}</span>
+        {% if restaurant.is_pure_veg %}<span class="badge badge-green">Pure Veg</span>{% endif %}
+        {% if restaurant.is_open %}
+          <span class="badge badge-green">● Open Now</span>
+        {% else %}
+          <span class="badge badge-rose">● Currently Closed</span>
+        {% endif %}
+      </div>
+      <h1 style="margin:0.2rem 0 0.45rem;font-size:1.9rem;letter-spacing:-0.025em;">{{ restaurant.name }}</h1>
+      <p style="margin:0 0 0.9rem;color:var(--ink-secondary);">{{ restaurant.description or restaurant.tagline }}</p>
+      <div class="flex items-center wrap gap-2 text-sm" style="font-weight:600;">
+        <span class="rating-pill" id="rest-rating-pill">★ {{ restaurant.rating }} ({{ restaurant.review_count }})</span>
+        <span>⏱ {{ restaurant.delivery_time_min }} mins</span>
+        <span>🚚 {{ restaurant.delivery_fee|currency }} delivery</span>
+        <span>🛒 Min {{ restaurant.min_order|currency }}</span>
+        <span>📍 {{ restaurant.address }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-layout">
+    <div>
+      <!-- Veg filter + category quick links -->
+      <div class="flex items-center justify-between wrap gap-1 mb-2">
+        <div class="chip-row">
+          {% for cat in categories %}
+            <a href="#cat-{{ loop.index }}" class="chip {% if loop.first %}active{% endif %}">{{ cat }}</a>
+          {% endfor %}
+        </div>
+        <label class="flex items-center gap-1 text-sm" style="font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="veg-filter-toggle" />
+          Veg Only
+        </label>
+      </div>
+
+      {% for cat in categories %}
+        <div id="cat-{{ loop.index }}" class="mb-3 menu-category-section">
+          <h2 style="font-size:1.2rem;margin:1rem 0 0.85rem;">{{ cat }} ({{ grouped_menu[cat]|length }})</h2>
+          {% for item in grouped_menu[cat] %}
+            <div class="menu-item-row {% if not item.available %}unavailable{% endif %}" data-is-veg="{{ '1' if item.is_veg else '0' }}">
+              <div style="flex:1;min-width:0;">
+                <div class="flex items-center gap-1 wrap">
+                  <span class="diet-dot {% if not item.is_veg %}non-veg{% endif %}"></span>
+                  {% if item.is_bestseller %}<span class="badge badge-amber">Bestseller</span>{% endif %}
+                  {% if item.spice_level and item.spice_level != 'Mild' %}
+                    <span class="badge badge-rose">🌶 {{ item.spice_level }}</span>
+                  {% endif %}
+                  {% if not item.available %}
+                    <span class="badge badge-dark">Sold Out</span>
+                  {% endif %}
+                </div>
+                <h3 style="margin:0.35rem 0 0.25rem;font-size:1rem;">{{ item.name }}</h3>
+                <p class="text-sm text-muted" style="margin:0 0 0.5rem;">{{ item.description }}</p>
+                <div class="flex items-center gap-2">
+                  <span class="price">{{ item.price|currency }}</span>
+                  <span class="text-sm text-muted">⏱ {{ item.prep_time_min }}m • {{ item.calories }} kcal</span>
+                </div>
+              </div>
+              <div id="ctrl-{{ item.item_id }}" style="flex-shrink:0;">
+                {% set q = cart_qty.get(item.item_id, 0) %}
+                {% if not item.available or not restaurant.is_open %}
+                  <button type="button" class="btn btn-outline btn-sm" disabled>Unavailable</button>
+                {% elif q > 0 %}
+                  <div class="qty-stepper">
+                    <button type="button" onclick="changeItemQty('{{ item.item_id }}', {{ q - 1 }})">−</button>
+                    <span>{{ q }}</span>
+                    <button type="button" onclick="changeItemQty('{{ item.item_id }}', {{ q + 1 }})">+</button>
+                  </div>
+                {% else %}
+                  <button type="button" class="btn btn-primary btn-sm" onclick="addMenuItem('{{ item.item_id }}')">+ Add</button>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <!-- Reviews Section -->
+      <div class="card card-pad mt-3">
+        <div class="section-header" style="margin-bottom:1rem;">
+          <div>
+            <h2>Customer Reviews</h2>
+            <p id="review-count-label">{{ reviews|length }} verified foodie reviews</p>
+          </div>
+        </div>
+
+        <form id="review-form" class="mb-3" style="background:var(--surface-alt);padding:1rem;border-radius:var(--radius-sm);">
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0.7rem;">
+              <label class="form-label">Your Name</label>
+              <input type="text" id="rev-name" class="form-control" value="{{ current_user.name if current_user else '' }}" placeholder="Your name" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0.7rem;">
+              <label class="form-label">Rating</label>
+              <select id="rev-rating" class="form-control">
+                <option value="5">⭐⭐⭐⭐⭐ (5 - Amazing)</option>
+                <option value="4">⭐⭐⭐⭐ (4 - Great)</option>
+                <option value="3">⭐⭐⭐ (3 - Good)</option>
+                <option value="2">⭐⭐ (2 - Fair)</option>
+                <option value="1">⭐ (1 - Poor)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0.7rem;">
+            <label class="form-label">Share your experience</label>
+            <textarea id="rev-comment" class="form-control" placeholder="How was the taste, packaging, and delivery speed?" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-dark btn-sm">Submit Review (Triggers SNS Alert)</button>
+        </form>
+
+        <div id="reviews-list">
+          {% for rv in reviews %}
+            <div style="border-top:1px solid var(--border-light);padding:0.9rem 0;">
+              <div class="flex items-center justify-between">
+                <strong>{{ rv.user_name }}</strong>
+                <span class="badge badge-green">★ {{ rv.rating }}</span>
+              </div>
+              <p class="text-sm" style="margin:0.35rem 0 0.25rem;color:var(--ink-secondary);">{{ rv.comment }}</p>
+              <span class="text-sm text-muted">{{ rv.created_at|short_time }}</span>
+            </div>
+          {% else %}
+            <p class="text-muted text-sm">Be the first to review {{ restaurant.name }}!</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Sticky Cart Sidebar -->
+    <aside class="sticky-panel">
+      <div class="card card-pad" id="side-cart-card">
+        <h3 style="margin:0 0 0.75rem;">🛒 Your Order</h3>
+        <div id="side-cart-body"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const RESTAURANT_ID = {{ restaurant.restaurant_id|tojson }};
+
+function renderControlsFromCart(cart) {
+  const qtyMap = {};
+  if (cart && cart.restaurant_id === RESTAURANT_ID) {
+    (cart.items || []).forEach(i => { qtyMap[i.item_id] = i.qty; });
+  }
+  document.querySelectorAll("[id^='ctrl-']").forEach(el => {
+    const itemId = el.id.replace("ctrl-", "");
+    const btnDisabled = el.querySelector("button[disabled]");
+    if (btnDisabled) return;
+    const q = qtyMap[itemId] || 0;
+    if (q > 0) {
+      el.innerHTML = `<div class="qty-stepper">
+        <button type="button" onclick="changeItemQty('${itemId}', ${q - 1})">−</button>
+        <span>${q}</span>
+        <button type="button" onclick="changeItemQty('${itemId}', ${q + 1})">+</button>
+      </div>`;
+    } else {
+      el.innerHTML = `<button type="button" class="btn btn-primary btn-sm" onclick="addMenuItem('${itemId}')">+ Add</button>`;
+    }
+  });
+}
+
+function renderSideCart(cart) {
+  const body = document.getElementById("side-cart-body");
+  if (!cart || !cart.items || cart.items.length === 0) {
+    body.innerHTML = `<p class="text-sm text-muted" style="margin:0;">Your cart is empty. Add your favorite dishes from the menu to get started.</p>`;
+    return;
+  }
+  const rows = cart.items.map(i => `
+    <div class="flex items-center justify-between gap-1 mb-1" style="font-size:0.86rem;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${CraveCloud.escapeHtml(i.name)}</div>
+        <div class="text-muted">${CraveCloud.formatINR(i.price)} × ${i.qty}</div>
+      </div>
+      <strong>${CraveCloud.formatINR(i.line_total)}</strong>
+    </div>
+  `).join("");
+  body.innerHTML = `
+    <div class="text-sm text-muted mb-1">From <strong>${CraveCloud.escapeHtml(cart.restaurant?.name || "")}</strong></div>
+    <div style="max-height:260px;overflow-y:auto;margin-bottom:0.75rem;">${rows}</div>
+    <div class="summary-row"><span>Subtotal</span><span>${CraveCloud.formatINR(cart.subtotal)}</span></div>
+    <div class="summary-row"><span>Delivery</span><span>${cart.delivery_fee === 0 ? "FREE" : CraveCloud.formatINR(cart.delivery_fee)}</span></div>
+    <div class="summary-row"><span>Taxes (5%)</span><span>${CraveCloud.formatINR(cart.tax)}</span></div>
+    ${cart.discount > 0 ? `<div class="summary-row" style="color:var(--accent-emerald);font-weight:700;"><span>Promo (${cart.promo_code})</span><span>−${CraveCloud.formatINR(cart.discount)}</span></div>` : ""}
+    <div class="summary-row total"><span>Total</span><span>${CraveCloud.formatINR(cart.total)}</span></div>
+    <a href="/cart" class="btn btn-primary btn-block mt-2">Proceed to Checkout →</a>
+  `;
+}
+
+async function addMenuItem(itemId) {
+  const cart = await CraveCloud.addToCart(RESTAURANT_ID, itemId, 1);
+  if (cart) {
+    renderControlsFromCart(cart);
+    renderSideCart(cart);
+  }
+}
+
+async function changeItemQty(itemId, qty) {
+  const cart = await CraveCloud.updateCartItemQty(itemId, qty);
+  if (cart) {
+    renderControlsFromCart(cart);
+    renderSideCart(cart);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  CraveCloud.api("/api/cart").then(c => {
+    renderSideCart(c);
+    renderControlsFromCart(c);
+  }).catch(() => {});
+
+  const vegToggle = document.getElementById("veg-filter-toggle");
+  vegToggle?.addEventListener("change", () => {
+    const onlyVeg = vegToggle.checked;
+    document.querySelectorAll(".menu-item-row").forEach(row => {
+      row.style.display = (!onlyVeg || row.dataset.isVeg === "1") ? "flex" : "none";
+    });
+  });
+
+  document.getElementById("review-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const data = await CraveCloud.api(`/api/restaurants/${RESTAURANT_ID}/reviews`, {
+        method: "POST",
+        body: {
+          user_name: document.getElementById("rev-name").value.trim(),
+          rating: Number(document.getElementById("rev-rating").value),
+          comment: document.getElementById("rev-comment").value.trim(),
+        },
+      });
+      CraveCloud.showToast(data.message, "success");
+      const list = document.getElementById("reviews-list");
+      const rv = data.review;
+      const html = `<div style="border-top:1px solid var(--border-light);padding:0.9rem 0;">
+        <div class="flex items-center justify-between"><strong>${CraveCloud.escapeHtml(rv.user_name)}</strong><span class="badge badge-green">★ ${rv.rating}</span></div>
+        <p class="text-sm" style="margin:0.35rem 0 0.25rem;color:var(--ink-secondary);">${CraveCloud.escapeHtml(rv.comment)}</p>
+        <span class="text-sm text-muted">Just now</span>
+      </div>`;
+      list.insertAdjacentHTML("afterbegin", html);
+      document.getElementById("rev-comment").value = "";
+      if (data.restaurant) {
+        document.getElementById("rest-rating-pill").textContent = `★ ${data.restaurant.rating} (${data.restaurant.review_count})`;
+      }
+    } catch (err) {
+      CraveCloud.showToast(err.message, "error");
+    }
+  });
+});
+</script>
+{% endblock %}

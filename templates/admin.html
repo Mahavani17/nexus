@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+{% block title %}Operations Console — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h1>⚙️ Operations &amp; Partner Console</h1>
+      <p>Manage restaurants, menus, live orders, Amazon SNS notifications, and DynamoDB health</p>
+    </div>
+    {% if authorized %}
+      <div class="flex gap-1 wrap">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openRestaurantModal()">+ Add Restaurant</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="openMenuModal()">+ Add Menu Item</button>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if not authorized %}
+    <div class="alert alert-warning flex items-center justify-between wrap gap-1">
+      <span><strong>Read-Only Preview:</strong> Sign in as <strong>Partner</strong> or <strong>Admin</strong> to create/edit/delete restaurants, menu items, update order statuses, and publish SNS test alerts.</span>
+      <a href="{{ url_for('auth_page', next='/admin') }}" class="btn btn-primary btn-sm">Sign In as Staff</a>
+    </div>
+  {% endif %}
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">{{ stats.total_revenue|currency }}</div>
+      <div class="kpi-sub">Avg order {{ stats.avg_order_value|currency }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Orders</div>
+      <div class="kpi-value" style="color:var(--brand);">{{ stats.active_orders }}</div>
+      <div class="kpi-sub">{{ stats.total_orders }} total • {{ stats.delivered_orders }} delivered</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Restaurants &amp; Menus</div>
+      <div class="kpi-value">{{ stats.total_restaurants }}</div>
+      <div class="kpi-sub">{{ stats.open_restaurants }} open • {{ stats.total_menu_items }} dishes</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">SNS Notifications</div>
+      <div class="kpi-value" style="color:var(--accent-emerald);">{{ stats.total_notifications }}</div>
+      <div class="kpi-sub">Mode: {{ active_mode|upper }}</div>
+    </div>
+  </div>
+
+  <!-- Tabbed Workspace -->
+  <div data-tab-group>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab-target="tab-orders">📦 Live Orders</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-restaurants">🏪 Restaurants</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-menu">🍽️ Menu Items</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-aws">☁️ AWS &amp; IAM Status</button>
+    </div>
+
+    <!-- Orders Tab -->
+    <div class="tab-panel active" id="tab-orders">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Restaurant</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+              <tr>
+                <td class="mono"><strong><a href="{{ url_for('order_detail_page', order_id=o.order_id) }}" style="color:var(--brand);">{{ o.order_id }}</a></strong><div class="text-muted text-sm">{{ o.created_at|short_time }}</div></td>
+                <td>{{ o.customer_name }}<div class="text-muted text-sm">{{ o.payment_method }}</div></td>
+                <td>{{ o.restaurant_name }}<div class="text-muted text-sm">{{ o['items']|length }} item(s)</div></td>
+                <td><strong>{{ o.total|currency }}</strong></td>
+                <td><span class="status-badge status-{{ o.status|status_slug }}">{{ o.status }}</span></td>
+                <td>
+                  {% if authorized and valid_transitions.get(o.status) %}
+                    <div class="flex gap-1 wrap">
+                      {% for nxt in valid_transitions[o.status] %}
+                        <button type="button" class="btn {% if nxt == 'Cancelled' %}btn-danger{% else %}btn-dark{% endif %} btn-sm"
+                          onclick="updateOrderStatus('{{ o.order_id }}', '{{ nxt }}')">
+                          → {{ nxt }}
+                        </button>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <a href="{{ url_for('order_detail_page', order_id=o.order_id) }}" class="btn btn-outline btn-sm">View</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-muted">No orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Restaurants Tab -->
+    <div class="tab-panel" id="tab-restaurants">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Restaurant</th>
+              <th>Cuisine</th>
+              <th>Area</th>
+              <th>Rating</th>
+              <th>Delivery</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in restaurants %}
+              <tr>
+                <td><strong>{{ r.name }}</strong><div class="text-muted mono" style="font-size:0.74rem;">{{ r.restaurant_id }}</div></td>
+                <td>{{ r.cuisine }}</td>
+                <td>{{ r.area }}</td>
+                <td><span class="rating-pill">★ {{ r.rating }}</span></td>
+                <td>{{ r.delivery_time_min }}m • {{ r.delivery_fee|currency }}</td>
+                <td>
+                  <span class="badge {% if r.is_open %}badge-green{% else %}badge-rose{% endif %}">
+                    {{ 'Open' if r.is_open else 'Closed' }}
+                  </span>
+                </td>
+                <td>
+                  {% if authorized %}
+                    <div class="flex gap-1">
+                      <button type="button" class="btn btn-outline btn-sm" onclick='editRestaurant({{ r|tojson }})'>Edit</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="deleteRestaurant('{{ r.restaurant_id }}', '{{ r.name|e }}')">Delete</button>
+                    </div>
+                  {% else %}
+                    <a href="{{ url_for('restaurant_detail_page', restaurant_id=r.restaurant_id) }}" class="btn btn-outline btn-sm">View</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Menu Items Tab -->
+    <div class="tab-panel" id="tab-menu">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dish</th>
+              <th>Restaurant</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% set rnames = {} %}
+            {% for r in restaurants %}{% set _ = rnames.update({r.restaurant_id: r.name}) %}{% endfor %}
+            {% for m in menu_items %}
+              <tr>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <span class="diet-dot {% if not m.is_veg %}non-veg{% endif %}"></span>
+                    <strong>{{ m.name }}</strong>
+                  </div>
+                </td>
+                <td>{{ rnames.get(m.restaurant_id, m.restaurant_id) }}</td>
+                <td>{{ m.category }}</td>
+                <td><strong>{{ m.price|currency }}</strong></td>
+                <td>
+                  <span class="badge {% if m.available %}badge-green{% else %}badge-rose{% endif %}">
+                    {{ 'Available' if m.available else 'Sold Out' }}
+                  </span>
+                </td>
+                <td>
+                  {% if authorized %}
+                    <div class="flex gap-1">
+                      <button type="button" class="btn btn-outline btn-sm" onclick="toggleItemStock('{{ m.restaurant_id }}', '{{ m.item_id }}', {{ 'false' if m.available else 'true' }})">
+                        {{ 'Mark Sold Out' if m.available else 'Restore' }}
+                      </button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="deleteMenuItem('{{ m.restaurant_id }}', '{{ m.item_id }}')">Delete</button>
+                    </div>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AWS & IAM Tab -->
+    <div class="tab-panel" id="tab-aws">
+      <div class="grid-2">
+        <div class="card card-pad">
+          <h3 style="margin:0 0 0.75rem;">☁️ Runtime &amp; Storage Diagnostics</h3>
+          <div class="summary-row"><span>Active Mode</span><strong>{{ system_info.mode|upper }}</strong></div>
+          <div class="summary-row"><span>Requested Mode</span><span class="mono">{{ system_info.requested_mode }}</span></div>
+          <div class="summary-row"><span>Storage Backend</span><strong>{{ system_info.storage_backend }}</strong></div>
+          <div class="summary-row"><span>AWS Region</span><span class="mono">{{ system_info.sns.region }}</span></div>
+          <div class="summary-row"><span>SNS Mode</span><span class="badge badge-purple">{{ system_info.sns.mode }}</span></div>
+          <div class="summary-row"><span>IAM Auth Source</span><span class="text-sm">{{ system_info.iam.credential_source }}</span></div>
+          <div class="summary-row"><span>Hardcoded AWS Keys</span><span class="badge badge-green">NONE ✓</span></div>
+          <div class="alert alert-info mt-2" style="margin-bottom:0.75rem;">{{ system_info.reason }}</div>
+          {% if authorized %}
+            <button type="button" class="btn btn-primary btn-sm" id="admin-sns-test-btn">Trigger Test SNS Alert</button>
+          {% endif %}
+        </div>
+
+        <div class="card card-pad">
+          <h3 style="margin:0 0 0.75rem;">🗄️ DynamoDB Tables Schema</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Entity</th><th>Table Name</th></tr></thead>
+              <tbody>
+                {% for k, v in system_info.tables.items() %}
+                  <tr><td>{{ k|replace('_', ' ')|title }}</td><td class="mono">{{ v }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-sm text-muted mt-2" style="margin-bottom:0;">
+            Least-privilege policy: <span class="mono">aws/iam-policy.json</span><br />
+            EC2 deployment script: <span class="mono">aws/deploy-ec2.sh</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Restaurant CRUD Modal -->
+<div class="modal-backdrop" id="restaurant-modal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="rest-modal-title">Add Restaurant</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="CraveCloud.closeModal('restaurant-modal')">✕</button>
+    </div>
+    <form id="restaurant-form">
+      <input type="hidden" id="rm-id" />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Name *</label>
+          <input type="text" id="rm-name" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cuisine *</label>
+          <select id="rm-cuisine" class="form-control">
+            {% for c in cuisines %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tagline</label>
+        <input type="text" id="rm-tagline" class="form-control" placeholder="Short appetizing summary" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Area / Neighborhood</label>
+          <input type="text" id="rm-area" class="form-control" value="Indiranagar" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Delivery Time (mins)</label>
+          <input type="number" id="rm-time" class="form-control" value="25" min="10" max="120" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Delivery Fee (₹)</label>
+          <input type="number" id="rm-fee" class="form-control" value="35" min="0" step="1" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Price for Two (₹)</label>
+          <input type="number" id="rm-price2" class="form-control" value="600" min="100" step="10" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Image Asset</label>
+        <select id="rm-image" class="form-control">
+          <option value="/static/images/indian-biryani.svg">Indian Biryani</option>
+          <option value="/static/images/artisan-pizza.svg">Wood-Fired Pizza</option>
+          <option value="/static/images/sushi-platter.svg">Sushi Platter</option>
+          <option value="/static/images/smash-burger.svg">Smash Burger</option>
+          <option value="/static/images/healthy-bowl.svg">Healthy Grain Bowl</option>
+          <option value="/static/images/lava-dessert.svg">Chocolate Lava Dessert</option>
+        </select>
+      </div>
+      <div class="flex gap-2 mb-2">
+        <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="rm-open" checked /> Open Now</label>
+        <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="rm-veg" /> Pure Veg</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Restaurant</button>
+    </form>
+  </div>
+</div>
+
+<!-- Menu Item CRUD Modal -->
+<div class="modal-backdrop" id="menu-modal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Add Menu Item</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="CraveCloud.closeModal('menu-modal')">✕</button>
+    </div>
+    <form id="menu-form">
+      <div class="form-group">
+        <label class="form-label">Restaurant *</label>
+        <select id="mm-rest" class="form-control" required>
+          {% for r in restaurants %}<option value="{{ r.restaurant_id }}">{{ r.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Dish Name *</label>
+          <input type="text" id="mm-name" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <input type="text" id="mm-cat" class="form-control" value="Mains" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="mm-desc" class="form-control" placeholder="Ingredients and flavor profile"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" id="mm-price" class="form-control" min="1" step="1" value="299" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Spice Level</label>
+          <select id="mm-spice" class="form-control">
+            <option value="Mild">Mild</option>
+            <option value="Medium">Medium</option>
+            <option value="Hot">Hot</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-2 mb-2">
+        <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="mm-veg" /> Vegetarian</label>
+        <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="mm-best" /> Bestseller</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Add Dish to Menu</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openRestaurantModal() {
+  document.getElementById("rest-modal-title").textContent = "Add Restaurant";
+  document.getElementById("rm-id").value = "";
+  document.getElementById("restaurant-form").reset();
+  document.getElementById("rm-open").checked = true;
+  CraveCloud.openModal("restaurant-modal");
+}
+
+function editRestaurant(r) {
+  document.getElementById("rest-modal-title").textContent = "Edit Restaurant";
+  document.getElementById("rm-id").value = r.restaurant_id;
+  document.getElementById("rm-name").value = r.name || "";
+  document.getElementById("rm-cuisine").value = r.cuisine || "Indian";
+  document.getElementById("rm-tagline").value = r.tagline || "";
+  document.getElementById("rm-area").value = r.area || "";
+  document.getElementById("rm-time").value = r.delivery_time_min || 25;
+  document.getElementById("rm-fee").value = r.delivery_fee || 35;
+  document.getElementById("rm-price2").value = r.price_for_two || 600;
+  document.getElementById("rm-image").value = r.image_url || "/static/images/indian-biryani.svg";
+  document.getElementById("rm-open").checked = !!r.is_open;
+  document.getElementById("rm-veg").checked = !!r.is_pure_veg;
+  CraveCloud.openModal("restaurant-modal");
+}
+
+function openMenuModal() {
+  document.getElementById("menu-form").reset();
+  CraveCloud.openModal("menu-modal");
+}
+
+async function updateOrderStatus(orderId, status) {
+  try {
+    const res = await CraveCloud.api(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+      method: "PUT",
+      body: { status },
+    });
+    CraveCloud.showToast(`${orderId} → ${status} (SNS alert dispatched!)`, "success");
+    setTimeout(() => window.location.reload(), 550);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+}
+
+async function deleteRestaurant(id, name) {
+  if (!window.confirm(`Delete "${name}" and all its menu items?`)) return;
+  try {
+    await CraveCloud.api(`/api/restaurants/${encodeURIComponent(id)}`, { method: "DELETE" });
+    CraveCloud.showToast("Restaurant deleted.", "info");
+    setTimeout(() => window.location.reload(), 500);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+}
+
+async function toggleItemStock(rid, iid, available) {
+  try {
+    await CraveCloud.api(`/api/restaurants/${encodeURIComponent(rid)}/menu/${encodeURIComponent(iid)}`, {
+      method: "PUT",
+      body: { available },
+    });
+    CraveCloud.showToast(available ? "Item restored." : "Item marked sold out.", "success");
+    setTimeout(() => window.location.reload(), 400);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+}
+
+async function deleteMenuItem(rid, iid) {
+  if (!window.confirm("Delete this menu item?")) return;
+  try {
+    await CraveCloud.api(`/api/restaurants/${encodeURIComponent(rid)}/menu/${encodeURIComponent(iid)}`, { method: "DELETE" });
+    CraveCloud.showToast("Menu item deleted.", "info");
+    setTimeout(() => window.location.reload(), 400);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+}
+
+document.getElementById("restaurant-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("rm-id").value;
+  const payload = {
+    name: document.getElementById("rm-name").value.trim(),
+    cuisine: document.getElementById("rm-cuisine").value,
+    tagline: document.getElementById("rm-tagline").value.trim(),
+    area: document.getElementById("rm-area").value.trim(),
+    delivery_time_min: Number(document.getElementById("rm-time").value),
+    delivery_fee: Number(document.getElementById("rm-fee").value),
+    price_for_two: Number(document.getElementById("rm-price2").value),
+    image_url: document.getElementById("rm-image").value,
+    is_open: document.getElementById("rm-open").checked,
+    is_pure_veg: document.getElementById("rm-veg").checked,
+  };
+  try {
+    await CraveCloud.api(id ? `/api/restaurants/${encodeURIComponent(id)}` : "/api/restaurants", {
+      method: id ? "PUT" : "POST",
+      body: payload,
+    });
+    CraveCloud.showToast(id ? "Restaurant updated!" : "Restaurant created!", "success");
+    setTimeout(() => window.location.reload(), 500);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+});
+
+document.getElementById("menu-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const rid = document.getElementById("mm-rest").value;
+  try {
+    await CraveCloud.api(`/api/restaurants/${encodeURIComponent(rid)}/menu`, {
+      method: "POST",
+      body: {
+        name: document.getElementById("mm-name").value.trim(),
+        category: document.getElementById("mm-cat").value.trim(),
+        description: document.getElementById("mm-desc").value.trim(),
+        price: Number(document.getElementById("mm-price").value),
+        spice_level: document.getElementById("mm-spice").value,
+        is_veg: document.getElementById("mm-veg").checked,
+        is_bestseller: document.getElementById("mm-best").checked,
+      },
+    });
+    CraveCloud.showToast("Menu item added!", "success");
+    setTimeout(() => window.location.reload(), 500);
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+});
+
+document.getElementById("admin-sns-test-btn")?.addEventListener("click", async () => {
+  try {
+    const res = await CraveCloud.api("/api/notifications/test", { method: "POST", body: {} });
+    CraveCloud.showToast(res.message, "success");
+  } catch (err) {
+    CraveCloud.showToast(err.message, "error");
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}CraveCloud — Cravings Delivered at Cloud Speed{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="hero-eyebrow">
+        <span>⚡</span>
+        <span>Powered by Flask &amp; AWS EC2 • DynamoDB • IAM • SNS</span>
+      </div>
+      <h1>
+        Cravings delivered at <span class="highlight">cloud speed</span>.
+      </h1>
+      <p class="hero-sub">
+        Discover chef-curated restaurants, build your feast in real time, and track every kitchen milestone with instant Amazon SNS notifications.
+      </p>
+
+      <form action="{{ url_for('restaurants_page') }}" method="get" class="hero-search">
+        <span style="font-size:1.1rem;">🔍</span>
+        <input type="text" name="q" placeholder="Search biryani, pizza, sushi, burgers, or area..." />
+        <button type="submit" class="btn btn-primary">Explore Food</button>
+      </form>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong>{{ stats.restaurants }}+</strong>
+          <span>Partner Kitchens</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats.dishes }}+</strong>
+          <span>Curated Dishes</span>
+        </div>
+        <div class="hero-stat">
+          <strong>24 min</strong>
+          <span>Avg. Delivery</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats.notifications }}</strong>
+          <span>SNS Alerts Logged</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <img src="{{ url_for('static', filename='images/hero-feast.svg') }}" alt="CraveCloud artisan food spread" />
+      <div class="hero-float-card">
+        <div class="hero-float-icon">🔔</div>
+        <div>
+          <div style="font-weight:800;font-size:0.88rem;">Real-Time SNS Updates</div>
+          <div class="text-sm text-muted">Order placed → kitchen → rider → doorstep</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Cuisine Quick Filter Chips -->
+<section class="section" style="padding-bottom:1.2rem;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Explore by Cuisine</h2>
+        <p>Handpicked kitchens across every craving</p>
+      </div>
+      <a href="{{ url_for('restaurants_page') }}" class="btn btn-outline btn-sm">View All Restaurants →</a>
+    </div>
+    <div class="chip-row">
+      {% set cuisine_icons = {'Indian':'🍛','Italian':'🍕','Japanese':'🍣','Burgers':'🍔','Healthy':'🥗','Desserts':'🍫'} %}
+      <a href="{{ url_for('restaurants_page') }}" class="chip active">✨ All Cuisines</a>
+      {% for c in cuisines %}
+        <a href="{{ url_for('restaurants_page', cuisine=c) }}" class="chip">{{ cuisine_icons.get(c, '🍽️') }} {{ c }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Restaurants -->
+<section class="section" style="padding-top:1rem;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Featured Restaurants</h2>
+        <p>Top-rated spots delivering fresh right now</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      {% for r in featured_restaurants %}
+        <a href="{{ url_for('restaurant_detail_page', restaurant_id=r.restaurant_id) }}" class="card card-hover">
+          <div class="rest-media">
+            <img src="{{ r.image_url }}" alt="{{ r.name }}" loading="lazy" />
+            <div class="rest-badge-top">
+              <span class="badge badge-dark">{{ r.cuisine }}</span>
+              {% if r.is_pure_veg %}
+                <span class="badge badge-green">Pure Veg</span>
+              {% endif %}
+            </div>
+            <span class="rest-time-badge">⏱ {{ r.delivery_time_min }} mins</span>
+          </div>
+          <div class="rest-body">
+            <div class="rest-title-row">
+              <h3>{{ r.name }}</h3>
+              <span class="rating-pill">★ {{ r.rating }}</span>
+            </div>
+            <p class="rest-meta">{{ r.tagline }}</p>
+            <div class="rest-footer">
+              <span>📍 {{ r.area }}</span>
+              <span>{{ r.price_for_two|currency }} for two • {{ r.delivery_fee|currency }} fee</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Active Offers -->
+<section class="section" style="padding-top:0.5rem;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Today’s Cloud Deals</h2>
+        <p>Click any code to copy and apply at checkout</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      {% for p in promos %}
+        <div class="promo-card">
+          <div>
+            <div style="font-weight:800;font-size:0.98rem;">{{ p.title }}</div>
+            <div class="text-sm text-muted mt-1">{{ p.description }}</div>
+          </div>
+          <button type="button" class="promo-code-box" onclick="CraveCloud.copyCode('{{ p.code }}')" title="Copy promo code">
+            {{ p.code }}
+          </button>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Trending Dishes -->
+<section class="section" style="padding-top:0.5rem;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>Trending Dishes</h2>
+        <p>Customer bestsellers you can add straight to your cart</p>
+      </div>
+    </div>
+    <div class="grid-4">
+      {% for item in trending_dishes %}
+        <div class="card dish-card">
+          <div>
+            {% if item.image_url %}
+              <img src="{{ item.image_url }}" alt="{{ item.name }}" class="dish-img-thumb" loading="lazy" />
+            {% elif item.restaurant_image %}
+              <img src="{{ item.restaurant_image }}" alt="{{ item.name }}" class="dish-img-thumb" loading="lazy" />
+            {% endif %}
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1">
+                <span class="diet-dot {% if not item.is_veg %}non-veg{% endif %}" title="{{ 'Vegetarian' if item.is_veg else 'Non-Vegetarian' }}"></span>
+                <span class="badge badge-amber">Bestseller</span>
+              </div>
+              <span class="text-sm text-muted">{{ item.delivery_time_min }}m</span>
+            </div>
+            <h3 class="dish-name">{{ item.name }}</h3>
+            <p class="dish-sub">
+              <a href="{{ url_for('restaurant_detail_page', restaurant_id=item.restaurant_id) }}" style="text-decoration:underline;text-decoration-color:var(--border);">
+                {{ item.restaurant_name }}
+              </a>
+            </p>
+          </div>
+          <div class="dish-price-row">
+            <span class="price">{{ item.price|currency }}</span>
+            <button type="button" class="btn btn-primary btn-sm"
+              onclick="CraveCloud.addToCart('{{ item.restaurant_id }}', '{{ item.item_id }}', 1)">
+              + Add
+            </button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- AWS Cloud Architecture Showcase -->
+<section class="section">
+  <div class="container">
+    <div class="cloud-strip">
+      <div class="section-header" style="margin-bottom:1.4rem;">
+        <div>
+          <h2 style="color:#fff;">Built on Production-Grade AWS Architecture</h2>
+          <p style="color:rgba(255,255,255,0.68);">Secure, scalable, zero-hardcoded-credential cloud food delivery stack</p>
+        </div>
+        <a href="{{ url_for('admin_page') }}" class="btn btn-primary btn-sm">Open Operations Console →</a>
+      </div>
+      <div class="grid-4">
+        <div class="cloud-card">
+          <div class="icon">🖥️</div>
+          <h4>Amazon EC2</h4>
+          <p>Runs the Flask + Gunicorn backend with production deployment scripts and health endpoints.</p>
+        </div>
+        <div class="cloud-card">
+          <div class="icon">🗄️</div>
+          <h4>Amazon DynamoDB</h4>
+          <p>7 NoSQL tables for Users, Restaurants, Menus, Orders, Reviews, Promos &amp; Notification logs.</p>
+        </div>
+        <div class="cloud-card">
+          <div class="icon">🛡️</div>
+          <h4>AWS IAM Roles</h4>
+          <p>Least-privilege EC2 instance profile policy with Boto3 default credential chain only.</p>
+        </div>
+        <div class="cloud-card">
+          <div class="icon">🔔</div>
+          <h4>Amazon SNS</h4>
+          <p>Publishes instant alerts for order placement, status transitions, cancellations, and reviews.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

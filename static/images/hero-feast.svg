@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E1822"/>
+      <stop offset="55%" stop-color="#2D1E1B"/>
+      <stop offset="100%" stop-color="#4A2116"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="72%" cy="32%" r="42%">
+      <stop offset="0%" stop-color="#FF6B4A" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FF6B4A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="25%" cy="75%" r="40%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#09070B" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="800" height="560" fill="url(#bg)"/>
+  <rect width="800" height="560" fill="url(#glow1)"/>
+  <rect width="800" height="560" fill="url(#glow2)"/>
+  <!-- Subtle decorative rings -->
+  <circle cx="430" cy="285" r="215" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2" stroke-dasharray="8 10"/>
+  <circle cx="430" cy="285" r="165" fill="none" stroke="#FF8A65" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <!-- Main Pizza Platter -->
+  <g filter="url(#shadow)" transform="translate(245 145)">
+    <circle cx="130" cy="130" r="126" fill="#D98A4E"/>
+    <circle cx="130" cy="130" r="108" fill="#E3492D"/>
+    <circle cx="130" cy="130" r="98" fill="#FFD166"/>
+    <!-- Pizza slices -->
+    <g stroke="#B83B23" stroke-width="2.5" stroke-opacity="0.55">
+      <line x1="130" y1="4" x2="130" y2="256"/>
+      <line x1="4" y1="130" x2="256" y2="130"/>
+      <line x1="41" y1="41" x2="219" y2="219"/>
+      <line x1="219" y1="41" x2="41" y2="219"/>
+    </g>
+    <!-- Pepperoni -->
+    <circle cx="98" cy="78" r="15" fill="#B91C1C"/>
+    <circle cx="164" cy="84" r="14" fill="#B91C1C"/>
+    <circle cx="182" cy="148" r="15" fill="#B91C1C"/>
+    <circle cx="122" cy="186" r="14" fill="#B91C1C"/>
+    <circle cx="76" cy="134" r="13" fill="#B91C1C"/>
+    <circle cx="134" cy="126" r="12" fill="#B91C1C"/>
+    <!-- Fresh basil leaves -->
+    <ellipse cx="145" cy="60" rx="11" ry="6" fill="#16A34A" transform="rotate(-25 145 60)"/>
+    <ellipse cx="82" cy="166" rx="11" ry="6" fill="#16A34A" transform="rotate(30 82 166)"/>
+    <ellipse cx="174" cy="120" rx="10" ry="5" fill="#22C55E" transform="rotate(15 174 120)"/>
+    <ellipse cx="108" cy="112" rx="9" ry="5" fill="#22C55E" transform="rotate(-40 108 112)"/>
+    <!-- Mozzarella blobs -->
+    <circle cx="120" cy="66" r="9" fill="#FFFBEB" opacity="0.88"/>
+    <circle cx="158" cy="164" r="10" fill="#FFFBEB" opacity="0.88"/>
+    <circle cx="96" cy="150" r="8" fill="#FFFBEB" opacity="0.85"/>
+  </g>
+
+  <!-- Biryani Bowl (left-bottom) -->
+  <g filter="url(#shadow)" transform="translate(88 262)">
+    <circle cx="92" cy="92" r="88" fill="#F8FAFC"/>
+    <circle cx="92" cy="92" r="76" fill="#F59E0B"/>
+    <circle cx="92" cy="92" r="68" fill="#FDE68A"/>
+    <!-- Saffron rice grains -->
+    <g fill="#B45309" opacity="0.7">
+      <ellipse cx="64" cy="70" rx="6" ry="2.5" transform="rotate(20 64 70)"/>
+      <ellipse cx="102" cy="56" rx="6" ry="2.5" transform="rotate(-15 102 56)"/>
+      <ellipse cx="126" cy="98" rx="7" ry="2.5" transform="rotate(35 126 98)"/>
+      <ellipse cx="78" cy="122" rx="6" ry="2.5" transform="rotate(-30 78 122)"/>
+    </g>
+    <g fill="#EA580C">
+      <ellipse cx="90" cy="92" rx="14" ry="9" transform="rotate(-15 90 92)"/>
+      <ellipse cx="116" cy="78" rx="12" ry="8" transform="rotate(25 116 78)"/>
+      <ellipse cx="72" cy="100" rx="11" ry="7" transform="rotate(10 72 100)"/>
+    </g>
+    <ellipse cx="95" cy="75" rx="9" ry="4.5" fill="#16A34A" transform="rotate(-25 95 75)"/>
+    <ellipse cx="110" cy="116" rx="9" ry="4.5" fill="#16A34A" transform="rotate(40 110 116)"/>
+  </g>
+
+  <!-- Sushi Tray (top-right) -->
+  <g filter="url(#shadow)" transform="translate(498 86) rotate(8 96 66)">
+    <rect x="0" y="0" width="210" height="128" rx="22" fill="#18181B" stroke="#3F3F46" stroke-width="3"/>
+    <!-- Nigiri 1 -->
+    <rect x="22" y="24" width="68" height="34" rx="12" fill="#FFF7ED"/>
+    <path d="M22 36 Q56 18 90 36 L90 48 Q56 38 22 48 Z" fill="#FB7185"/>
+    <path d="M36 28 L44 43 M52 25 L60 41 M68 27 L76 42" stroke="#FFE4E6" stroke-width="2" opacity="0.65"/>
+    <!-- Nigiri 2 -->
+    <rect x="22" y="72" width="68" height="34" rx="12" fill="#FFF7ED"/>
+    <path d="M22 84 Q56 66 90 84 L90 96 Q56 86 22 96 Z" fill="#F97316"/>
+    <!-- Maki rolls -->
+    <circle cx="132" cy="44" r="22" fill="#09090B"/>
+    <circle cx="132" cy="44" r="17" fill="#FFFFFF"/>
+    <circle cx="132" cy="44" r="8" fill="#FB7185"/>
+    <circle cx="176" cy="44" r="20" fill="#09090B"/>
+    <circle cx="176" cy="44" r="15" fill="#FFFFFF"/>
+    <circle cx="176" cy="44" r="7" fill="#22C55E"/>
+    <circle cx="152" cy="92" r="22" fill="#09090B"/>
+    <circle cx="152" cy="92" r="17" fill="#FFFFFF"/>
+    <circle cx="152" cy="92" r="8" fill="#F59E0B"/>
+  </g>
+
+  <!-- Gourmet Burger (bottom-right) -->
+  <g filter="url(#shadow)" transform="translate(505 292)">
+    <ellipse cx="95" cy="148" rx="92" ry="20" fill="#09070B" opacity="0.38"/>
+    <rect x="26" y="114" width="138" height="24" rx="11" fill="#C97A32"/>
+    <rect x="18" y="96" width="154" height="20" rx="9" fill="#5A2A18"/>
+    <path d="M22 96 L52 96 L64 114 L78 96 L118 96 L132 112 L144 96 L170 96 L170 86 L22 86 Z" fill="#FACC15"/>
+    <path d="M18 82 Q40 70 64 82 T112 82 T162 82 L174 88 L18 88 Z" fill="#22C55E"/>
+    <rect x="28" y="70" width="134" height="12" rx="6" fill="#EF4444"/>
+    <path d="M24 72 C24 26 166 26 166 72 Z" fill="#E0913E"/>
+    <ellipse cx="64" cy="46" rx="4" ry="2" fill="#FEF3C7"/>
+    <ellipse cx="94" cy="38" rx="4" ry="2" fill="#FEF3C7"/>
+    <ellipse cx="122" cy="46" rx="4" ry="2" fill="#FEF3C7"/>
+    <ellipse cx="82" cy="54" rx="3.5" ry="2" fill="#FEF3C7"/>
+    <ellipse cx="110" cy="56" rx="3.5" ry="2" fill="#FEF3C7"/>
+  </g>
+</svg>

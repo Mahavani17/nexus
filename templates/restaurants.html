@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Restaurants — CraveCloud{% endblock %}
+
+{% block content %}
+<div class="container section">
+  <div class="section-header">
+    <div>
+      <h1>Restaurants &amp; Cloud Kitchens</h1>
+      <p>Showing <strong id="rest-count">{{ restaurants|length }}</strong> kitchens ready to deliver</p>
+    </div>
+  </div>
+
+  <form method="get" action="{{ url_for('restaurants_page') }}" class="filter-bar" id="filter-form">
+    <div class="search-wrap">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search restaurant, dish, cuisine, or neighborhood..." />
+    </div>
+
+    <select name="cuisine" class="form-control" style="width:auto;min-width:160px;">
+      <option value="">All Cuisines</option>
+      {% for c in cuisines %}
+        <option value="{{ c }}" {% if selected_cuisine == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="sort" class="form-control" style="width:auto;min-width:170px;">
+      <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Sort: Top Rated</option>
+      <option value="delivery_time" {% if sort_by == 'delivery_time' %}selected{% endif %}>Sort: Fastest Delivery</option>
+      <option value="price_low" {% if sort_by == 'price_low' %}selected{% endif %}>Sort: Price (Low to High)</option>
+      <option value="delivery_fee" {% if sort_by == 'delivery_fee' %}selected{% endif %}>Sort: Lowest Fee</option>
+    </select>
+
+    <label class="flex items-center gap-1 text-sm" style="font-weight:600;cursor:pointer;">
+      <input type="checkbox" name="veg" value="1" {% if veg_only %}checked{% endif %} />
+      Pure Veg
+    </label>
+
+    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    <a href="{{ url_for('restaurants_page') }}" class="btn btn-ghost btn-sm">Reset</a>
+  </form>
+
+  <div class="chip-row mb-3">
+    <a href="{{ url_for('restaurants_page', q=q, sort=sort_by) }}" class="chip {% if not selected_cuisine %}active{% endif %}">All</a>
+    {% for c in cuisines %}
+      <a href="{{ url_for('restaurants_page', cuisine=c, q=q, sort=sort_by, veg='1' if veg_only else None) }}"
+         class="chip {% if selected_cuisine == c %}active{% endif %}">{{ c }}</a>
+    {% endfor %}
+  </div>
+
+  {% if restaurants %}
+    <div class="grid-3">
+      {% for r in restaurants %}
+        <a href="{{ url_for('restaurant_detail_page', restaurant_id=r.restaurant_id) }}" class="card card-hover">
+          <div class="rest-media">
+            <img src="{{ r.image_url }}" alt="{{ r.name }}" loading="lazy" />
+            <div class="rest-badge-top">
+              <span class="badge badge-dark">{{ r.cuisine }}</span>
+              {% if r.is_pure_veg %}<span class="badge badge-green">Pure Veg</span>{% endif %}
+              {% if not r.is_open %}<span class="badge badge-rose">Closed</span>{% endif %}
+            </div>
+            <span class="rest-time-badge">⏱ {{ r.delivery_time_min }} mins</span>
+          </div>
+          <div class="rest-body">
+            <div class="rest-title-row">
+              <h3>{{ r.name }}</h3>
+              <span class="rating-pill">★ {{ r.rating }}</span>
+            </div>
+            <p class="rest-meta">{{ r.tagline }}</p>
+            <div class="flex wrap gap-1 mb-1">
+              {% for t in r.tags[:3] %}
+                <span class="badge badge-brand">{{ t }}</span>
+              {% endfor %}
+            </div>
+            <div class="rest-footer">
+              <span>📍 {{ r.area }} ({{ r.review_count }} reviews)</span>
+              <span>Min {{ r.min_order|currency }}</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="emoji">🍽️</div>
+      <h3>No matching restaurants found</h3>
+      <p>Try clearing your filters or searching for another dish or cuisine.</p>
+      <a href="{{ url_for('restaurants_page') }}" class="btn btn-primary">Show All Restaurants</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
